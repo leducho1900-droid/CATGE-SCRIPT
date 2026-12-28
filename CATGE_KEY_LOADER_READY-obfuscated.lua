@@ -1,4 +1,4 @@
--- CATGE V20.18.1 KEY LOADER V1
+-- CATGE V20.18.1 KEY LOADER V1.1 — visible startup UI / clear failure states
 -- Separate from the game's source; only the Luraph-protected MAIN is stored in
 -- private Cloudflare Workers KV. This loader never invents server trade data.
 -- REQUIRED: set your deployed Cloudflare Worker URL below.
@@ -6,12 +6,17 @@ local WORKER_URL = "https://catge-key-hub.leducho1900.workers.dev"
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
+if not game:IsLoaded() then game.Loaded:Wait() end
 local player = Players.LocalPlayer
 if not player then return warn("[CATGE KEY] LocalPlayer not found") end
 local pg = player:WaitForChild("PlayerGui", 15)
 if not pg then return warn("[CATGE KEY] PlayerGui not found") end
 
-local env = (type(getgenv)=="function" and getgenv()) or _G
+local env = _G
+if type(getgenv)=="function" then
+    local ok, value = pcall(getgenv)
+    if ok and type(value)=="table" then env=value end
+end
 if type(env.CATGE_KEY_GATE_CLOSE)=="function" then pcall(env.CATGE_KEY_GATE_CLOSE) end
 local previous=pg:FindFirstChild("CATGE_KeyGate_V1")
 if previous then previous:Destroy() end
@@ -140,7 +145,7 @@ end
 
 gui=create("ScreenGui",pg,{
     Name="CATGE_KeyGate_V1",ResetOnSpawn=false,IgnoreGuiInset=true,
-    DisplayOrder=999990,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,Enabled=false,
+    DisplayOrder=999990,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,Enabled=true,
 })
 local shade=create("Frame",gui,{
     Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(10,12,16),
@@ -257,7 +262,7 @@ local function applyKey(key,automatic)
     if not device then display("MÃ THIẾT BỊ KHÔNG ỔN ĐỊNH; CẦN READFILE/WRITEFILE",bad);return end
     if type(requestFunction())~="function" then display("MÔI TRƯỜNG KHÔNG HỖ TRỢ HTTPS POST",bad);return end
     setBusy(true)
-    if not automatic then gui.Enabled=true end
+    gui.Enabled=true
     status.Text=automatic and "ĐANG KHÔI PHỤC KEY..." or "ĐANG XÁC MINH KEY..."
     status.TextColor3=warm
     task.spawn(function()
@@ -343,7 +348,9 @@ connect(input.FocusLost,function(enter)if enter then applyKey(input.Text,false)e
 local cached=getCachedKey()
 if cached then
     input.Text=cached
+    display("ĐANG XÁC MINH KEY ĐÃ LƯU...",warm)
     task.defer(function()if alive then applyKey(cached,true)end end)
 else
     display(canStore and "NHẬP KEY ĐỂ MỞ KHÓA" or "KHÔNG THỂ TỰ LƯU KEY TRÊN MÁY NÀY",warm)
 end
+print("[CATGE KEY V1.1] GUI initialized, Worker: "..WORKER_URL)
